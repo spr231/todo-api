@@ -1,0 +1,13 @@
+[Unit]
+Description=Todo API
+After=network.target
+
+[Service]
+User=r_sindo
+WorkingDirectory=/home/r_sindo/todo-api
+Enviroment=DB_PATH=/home/r_sindo/todo-api/todo.db
+ExecStart=/home/r_sindo/todo-api/venv/bin/gunicorn -w 2 -b 127.0.0.1:8000 "app:create_app()"
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
