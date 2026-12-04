@@ -36,12 +36,12 @@ Python / Flask / SQLite / gunicorn / nginx / systemd
 
 | メソッド | パス | 説明 | 成功時 |
 |---|---|---|---|
-| GET | /health | 死活管理 | 200 |
-| GET | /todos | 一覧（?done=true で絞り込み） | 200 |
-| GET | '/todos/<id>'| 1件取得 | 200 |
-| POST | /todos | TODOを登録 | 201 |
-| PUT | '/todos/<id>' | 更新 | 200 |
-| DELETE | '/todos/<id>' | 削除 | 204 |
+| GET | `/health` | 死活管理 | 200 |
+| GET | `/todos` | 一覧（?done=true で絞り込み） | 200 |
+| GET | `/todos/<id>`| 1件取得 | 200 |
+| POST | `/todos `| TODOを登録 | 201 |
+| PUT | `/todos/<id>` | 更新 | 200 |
+| DELETE | `/todos/<id>` | 削除 | 204 |
 
 エラー：titleが空は400、存在しないIDは404
 
