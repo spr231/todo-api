@@ -1,12 +1,23 @@
 import pytest
+import os
+
+import psycopg
 
 from app import create_app
 import sqlite3
 from flask import g
 
 @pytest.fixture #fixtureはテスト前の準備、temp_pathは一時フォルダ本番環境を汚さないため
-def client(tmp_path):
-    app = create_app(str(tmp_path / "test.db"))
+def client():
+    assert os.environ["DB_NAME"] == "todo_test"
+    app = create_app()
+    with psycopg.connect(
+        host=os.environ["DB_HOST"],
+        dbname=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+    ) as conn:
+        conn.execute("TRUNCATE TABLE todos RESTART IDENTITY")
     return app.test_client() #test_clientはサーバーレスでリクエストを送れる道具
 
 def test_health(client):
@@ -19,7 +30,8 @@ def test_create(client):
     assert res.get_json()["title"] == "milk"
 
 def test_empty_title(client):
-    res = client.get("/todos/", json={"title":""})
+    res = client.post("/todos", json={"title":""})
+    assert res.status_code == 400
     
 def test_not_found(client):
     res = client.get("/todos/999")
