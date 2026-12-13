@@ -1,23 +1,28 @@
 import logging
 import os
-import sqlite3
+import psycopg 
+from psycopg.rows import dict_row
 from datetime import datetime, timezone
 
 from flask import Flask, abort, g, jsonify, request
 
-def create_app(db_path=None):
+def create_app():
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s %(message)s",
     )
     app = Flask(__name__)
     app.json.ensure_ascii = False
-    app.config["DB_PATH"] = db_path or os.environ.get("DB_PATH","todo.db")
     
     def get_db():
         if "db" not in g:
-            g.db = sqlite3.connect(app.config["DB_PATH"])
-            g.db.row_factory = sqlite3.Row
+            g.db = psycopg.connect(
+                host=os.environ["DB_HOST"],
+                dbname=os.environ["DB_NAME"],
+                user=os.environ["DB_USER"],
+                password=os.environ["DB_PASSWORD"],
+                row_factory=dict_row,
+            )
         return g.db
     
     @app.teardown_appcontext
@@ -30,9 +35,9 @@ def create_app(db_path=None):
         db = get_db()
         db.execute("""
                    CREATE TABLE IF NOT EXISTS todos(
-                       id INTEGER PRIMARY KEY AUTOINCREMENT,
+                       id SERIAL PRIMARY KEY,
                        title TEXT NOT NULL,
-                       done INTEGER NOT NULL DEFAULT 0,
+                       done BOOLEAN NOT NULL DEFAULT FALSE,
                        created_at TEXT NOT NULL
                    )
                 """)
@@ -43,7 +48,7 @@ def create_app(db_path=None):
     
     def find(todo_id):
         row = get_db().execute(
-            "SELECT * FROM todos WHERE id = ?",(todo_id,)
+            "SELECT * FROM todos WHERE id = %s",(todo_id,)
         ).fetchone()
         if row is None:
             abort(404, "todo not found")
@@ -82,7 +87,7 @@ def create_app(db_path=None):
             rows = get_db().execute("SELECT * FROM todos ORDER BY id")
         elif done in ("true", "false"):
             rows = get_db().execute(
-                "SELECT *FROM todos WHERE done = ? ORDER BY id",
+                "SELECT *FROM todos WHERE done = %s ORDER BY id",
                 (done == "true",),
             )
         else:
@@ -98,11 +103,12 @@ def create_app(db_path=None):
         title = check_title(read_body().get("title"))
         db = get_db()
         cur = db.execute(
-            "INSERT INTO todos (title, created_at)VALUES (?, ?)",
+            "INSERT INTO todos (title, created_at)VALUES (%s, %s) RETURNING id",
             (title, datetime.now(timezone.utc).isoformat()),
         )
+        new_id = cur.fetchone()["id"]
         db.commit()
-        return jsonify(to_dict(find(cur.lastrowid))), 201
+        return jsonify(to_dict(find(new_id))), 201
     
     @app.put("/todos/<int:todo_id>")
     def update_todo(todo_id):
@@ -114,7 +120,7 @@ def create_app(db_path=None):
             abort(400, "done must be boolean")
         db = get_db()
         db.execute(
-            "UPDATE todos SET title = ?, done = ? WHERE id = ?",
+            "UPDATE todos SET title = %s, done = %s WHERE id = %s",
             (title, done, todo_id),
         )
         db.commit()
@@ -124,7 +130,7 @@ def create_app(db_path=None):
     def delete_todo(todo_id):
         find(todo_id)
         db =get_db()
-        db.execute("DELETE FROM todos WHERE id = ?", (todo_id,))
+        db.execute("DELETE FROM todos WHERE id = %s", (todo_id,))
         db.commit()
         return "", 204
     

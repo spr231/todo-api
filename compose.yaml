@@ -2,9 +2,12 @@ services:
   app:
     build: .
     environment:
-      DB_PATH: /data/todo.db
-    volumes: 
-      - app-data:/data
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+    - db
 
   nginx:
     image: nginx:1.27-alpine
@@ -15,5 +18,11 @@ services:
     depends_on:
       - app
 
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+        - db-data:/var/lib/postgresql/data
+
 volumes:
-  app-data:
+  db-data:
