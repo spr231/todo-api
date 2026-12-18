@@ -54,3 +54,16 @@ Python / Flask / SQLite / gunicorn / nginx / systemd
 ## ログ集計
 
 `sudo ./scripts/log_summary.sh`：nginxのアクセスログから、ステータスコードごとの件数を多い順に表示
+
+
+## LocalStack + Terraform（ローカルでAWS体験）
+
+本物のAWSは使わず、LocalStack（AWSのエミュレータ）にS3バケットを作る。
+
+### 手順
+1. `infra/.env` に `LOCALSTACK_AUTH_TOKEN` を書く（Hobby無料アカウント、Gitには入れない）
+2. LocalStack起動: `cd infra && docker compose up -d`
+3. Terraform実行: `terraform init` → `terraform plan` → `terraform apply`
+
+### 学んだこと
+- Terraformはインフラをコードで管理するツール。Localstackを使うとローカル環境なので課金を気にせずに練習できる
